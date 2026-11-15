@@ -26,6 +26,15 @@ Move your storage without emptying every chest first.
 with its contents intact. Carry it to its new home, release crouch, and use
 Secondary to place it down.
 
+### Options
+
+To open options, use `/pickupchests`. Options:
+
+| Option Name | Option Values |
+| --- | --- |
+| Pick up controls | Ctrl + F / Ctrl + Right Click |
+| Pick up mode | Hold in hands / Inventory |
+
 ### Gameplay video
 
 <iframe src="https://www.youtube.com/embed/d01ba2S56XA" width="560" height="314" allowfullscreen="allowfullscreen"></iframe>
@@ -38,6 +47,8 @@ You can also watch it in this project's Gallery tab.
 
 - **Carry in your hands:** The default mode carries one chest using Hytale's
   native placement preview, even when your inventory is full.
+- **Keeps contents:** Chests keep everything stored inside them while carried
+  and after you place them again.
 - **Optional inventory mode:** Store picked-up chests in free inventory slots.
   Filled chests get a contents badge and a tooltip preview.
 - **Personal settings:** Use `/pickupchests` to choose your carry mode and
@@ -71,7 +82,7 @@ Rebound keys work too: the mod follows Hytale's **Crouch**, **Interact**, and
 
 ### Installation
 
-Requires **Hytale 0.7.4**. Dedicated servers also require **Java 25**.
+Requires **Hytale 0.7.x**. Dedicated servers also require **Java 25**.
 
 For single-player, put the release JAR in your Hytale `UserData\Mods` folder
 and enable PickUpChests in the world's mod list. On Windows, this is normally
@@ -160,3 +171,8 @@ Initial public release:
 **Status:** Version 1.0.0 restored and submitted after final user approval on
 2026-10-23. Verified CurseForge shows **Under Review** for release file 9297248.
 Awaiting moderation; not yet confirmed publicly available.
+
+**Description update:** On 2026-11-15, with user approval, the live description was
+restyled to match Pick Up Stations: an Options section and table for
+`/pickupchests` before the gameplay video, a Keeps contents feature, and the
+Hytale 0.7.x requirement. Verified on the public page after reload.
