@@ -32,7 +32,7 @@ Group {
         }
       }
       Label {
-        Text: "Carry is the default: lift one chest, then right-click to place it. Inventory mode allows multiple chest items.";
+        Text: "Carry is the default: lift one container, then right-click to place it. Inventory mode allows multiple container items.";
         Anchor: (Height: 44, Bottom: 16);
         Style: (FontSize: 16, Wrap: true, TextColor: #a5b4c4);
       }
@@ -54,7 +54,7 @@ Group {
         }
       }
       Label {
-        Text: "Default: Ctrl + F to lift. Release crouch, then Secondary (right-click) to place. Change keys in Controls. Standing + Interact opens chests when your hands are free.";
+        Text: "Default: Ctrl + F to lift. Release crouch, then Secondary (right-click) to place. Change keys in Controls. Standing + Interact opens containers when your hands are free.";
         Anchor: (Height: 64, Bottom: 16);
         Style: (FontSize: 16, Wrap: true, TextColor: #a5b4c4);
       }

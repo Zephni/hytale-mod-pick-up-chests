@@ -14,6 +14,7 @@ import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.protocol.BlockPosition;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.event.events.ecs.BreakBlockEvent;
 import com.hypixel.hytale.server.core.event.events.ecs.UseBlockEvent;
@@ -76,7 +77,7 @@ final class ChestPickupSystem extends EntityEventSystem<EntityStore, Interaction
             if (ChestCarrySystem.isCarryingChest(carried)
                     && ChestCarrySystem.blocksInteraction(event.getType(), event.getRootInteractionId(),
                             crouching)) {
-                reject(event, player, "Put down the chest before using your hands or picking up other items.");
+                reject(event, player, "Put down the " + noun(carried) + " before using your hands or picking up other items.");
             }
             return;
         }
@@ -97,7 +98,7 @@ final class ChestPickupSystem extends EntityEventSystem<EntityStore, Interaction
         var position = new Vector3i(target);
         var sectionRef = chunks.getChunkSectionReferenceAtBlock(position.x, position.y, position.z);
         if (sectionRef == null || !sectionRef.isValid()) {
-            reject(event, player, "That chest is not loaded. Try again in a moment.");
+            reject(event, player, "That container is not loaded. Try again in a moment.");
             return;
         }
         var section = blocks.getComponent(sectionRef, BlockSection.getComponentType());
@@ -116,8 +117,9 @@ final class ChestPickupSystem extends EntityEventSystem<EntityStore, Interaction
             return;
         }
         var player = commands.getComponent(playerRef, PlayerRef.getComponentType());
-        if (commands.getComponent(playerRef, CarriedBlock.getComponentType()) != null) {
-            reject(event, player, "Put down the chest before picking up another chest.");
+        var carried = commands.getComponent(playerRef, CarriedBlock.getComponentType());
+        if (carried != null) {
+            reject(event, player, "Put down the " + noun(carried) + " before picking up another container.");
             return;
         }
         var settings = ChestPickupSettings.get(commands, playerRef);
@@ -126,13 +128,13 @@ final class ChestPickupSystem extends EntityEventSystem<EntityStore, Interaction
         var blocks = chunks.getStore();
         var sectionRef = chunks.getChunkSectionReferenceAtBlock(position.x, position.y, position.z);
         if (sectionRef == null || !sectionRef.isValid()) {
-            reject(event, player, "That chest is not loaded. Try again in a moment.");
+            reject(event, player, "That container is not loaded. Try again in a moment.");
             return;
         }
         var section = blocks.getComponent(sectionRef, BlockSection.getComponentType());
         var blockType = BlockType.getAssetMap().getAsset(section.get(position.x, position.y, position.z));
         if (!isPickupChest(blockType)) {
-            reject(event, player, "The chest changed during pickup. Please try again.");
+            reject(event, player, "The " + noun(blockType) + " changed during pickup. Please try again.");
             return;
         }
         int filler = section.getFiller(position.x, position.y, position.z);
@@ -140,13 +142,13 @@ final class ChestPickupSystem extends EntityEventSystem<EntityStore, Interaction
                 FillerBlockUtil.unpackZ(filler));
         sectionRef = chunks.getChunkSectionReferenceAtBlock(position.x, position.y, position.z);
         if (sectionRef == null || !sectionRef.isValid()) {
-            reject(event, player, "That chest is not loaded. Try again in a moment.");
+            reject(event, player, "That container is not loaded. Try again in a moment.");
             return;
         }
         section = blocks.getComponent(sectionRef, BlockSection.getComponentType());
         var components = blocks.getComponent(sectionRef, BlockComponentSection.getComponentType());
         if (components == null) {
-            reject(event, player, "That chest has no loaded container data.");
+            reject(event, player, "That " + noun(blockType) + " has no loaded container data.");
             return;
         }
         int blockIndex = ChunkUtil.indexBlock(position.x, position.y, position.z);
@@ -156,15 +158,15 @@ final class ChestPickupSystem extends EntityEventSystem<EntityStore, Interaction
                 ? blocks.getComponent(blockRef, ItemContainerBlock.getComponentType())
                 : storedHolder == null ? null : storedHolder.getComponent(ItemContainerBlock.getComponentType());
         if (liveContainer == null) {
-            reject(event, player, "That chest has no loaded container data.");
+            reject(event, player, "That " + noun(blockType) + " has no loaded container data.");
             return;
         }
         if (!liveContainer.getWindows().isEmpty()) {
-            reject(event, player, "Close the chest before picking it up.");
+            reject(event, player, "Close the " + noun(blockType) + " before picking it up.");
             return;
         }
         if (!world.getGameplayConfig().getWorldConfig().isBlockBreakingAllowed(blockType)) {
-            reject(event, player, "Picking up chests is not allowed in this world.");
+            reject(event, player, "Picking up containers is not allowed in this world.");
             return;
         }
 
@@ -172,7 +174,7 @@ final class ChestPickupSystem extends EntityEventSystem<EntityStore, Interaction
                 new Vector3i(position), blockType);
         commands.invoke(playerRef, useEvent);
         if (useEvent.isCancelled()) {
-            reject(event, player, "You cannot pick up that chest here.");
+            reject(event, player, "You cannot pick up that " + noun(blockType) + " here.");
             return;
         }
         int originalBlock = section.get(position.x, position.y, position.z);
@@ -181,7 +183,7 @@ final class ChestPickupSystem extends EntityEventSystem<EntityStore, Interaction
                 new Vector3i(position), blockType);
         commands.invoke(playerRef, breakEvent);
         if (breakEvent.isCancelled() || !position.equals(breakEvent.getTargetBlock())) {
-            reject(event, player, "You cannot pick up that chest here.");
+            reject(event, player, "You cannot pick up that " + noun(blockType) + " here.");
             return;
         }
 
@@ -190,14 +192,14 @@ final class ChestPickupSystem extends EntityEventSystem<EntityStore, Interaction
                 || storedHolder != components.getBlockHolder(blockIndex)
                 || !liveContainer.getWindows().isEmpty()
                 || commands.getComponent(playerRef, CarriedBlock.getComponentType()) != null) {
-            reject(event, player, "The chest changed during pickup. Please try again.");
+            reject(event, player, "The " + noun(blockType) + " changed during pickup. Please try again.");
             return;
         }
         Holder<ChunkStore> snapshot = blockRef != null && blockRef.isValid()
                 ? blocks.copyEntity(blockRef) : components.copyBlockHolder(blockIndex);
         var container = snapshot == null ? null : snapshot.getComponent(ItemContainerBlock.getComponentType());
         if (container == null) {
-            reject(event, player, "The chest data changed during pickup. Please try again.");
+            reject(event, player, "The " + noun(blockType) + " data changed during pickup. Please try again.");
             return;
         }
         container.setStayOpenWhenEmpty(false);
@@ -211,7 +213,7 @@ final class ChestPickupSystem extends EntityEventSystem<EntityStore, Interaction
         } else {
             packed = pack(blockType.getId(), snapshot);
             if (packed == null) {
-                reject(event, player, "That chest cannot be converted into an item.");
+                reject(event, player, "That " + noun(blockType) + " cannot be converted into an item.");
                 return;
             }
             inventory = InventoryComponent.getCombined(commands, playerRef, InventoryComponent.HOTBAR_FIRST);
@@ -221,7 +223,7 @@ final class ChestPickupSystem extends EntityEventSystem<EntityStore, Interaction
                 return;
             }
             if (!inventory.setItemStackForSlot(slot, packed).succeeded()) {
-                reject(event, player, "The chest could not be added to your inventory.");
+                reject(event, player, "The " + noun(blockType) + " could not be added to your inventory.");
                 return;
             }
         }
@@ -247,27 +249,61 @@ final class ChestPickupSystem extends EntityEventSystem<EntityStore, Interaction
             }
         }
         if (section.get(position.x, position.y, position.z) == originalBlock) {
-            reject(event, player, "The chest could not be removed. Nothing was picked up.");
+            reject(event, player, "The " + noun(blockType) + " could not be removed. Nothing was picked up.");
             return;
         }
         if (settings.carryInHands()) {
             ChestCarrySystem.guardPickups(commands, playerRef);
             player.sendMessage(Message.raw(
-                    "Carrying chest. Release crouch and use Secondary to place it before picking up anything else."));
+                    "Carrying " + noun(blockType) + ". Release crouch and use Secondary to place it before picking up anything else."));
         } else {
-            player.sendMessage(Message.raw("Chest picked up with its contents. Place it like a normal block."));
+            player.sendMessage(Message.raw(titled(noun(blockType))
+                    + " picked up with its contents. Place it like a normal block."));
         }
     }
 
-    static boolean isChest(String itemId) {
-        return itemId.startsWith("Furniture_")
-                && (itemId.contains("_Chest_") || itemId.contains("_ChestStolen_"));
+
+    /** Player-facing label: vanilla chests stay "chest"; barrels and other storage are "container". */
+    static String noun(BlockType blockType) {
+        var item = blockType == null ? null : blockType.getItem();
+        return noun(item == null ? null : item.getId());
     }
 
+    static String noun(CarriedBlock carried) {
+        if (carried == null || carried.getBlockTypeKey() == null) {
+            return "container";
+        }
+        return noun(BlockType.getAssetMap().getAsset(carried.getBlockTypeKey()));
+    }
+
+    static String noun(String itemId) {
+        return isChest(itemId) ? "chest" : "container";
+    }
+
+    static String titled(String noun) {
+        if (noun == null || noun.isEmpty()) {
+            return "Container";
+        }
+        return Character.toUpperCase(noun.charAt(0)) + noun.substring(1);
+    }
+
+    /** Original vanilla-chest name rule; still always supported. */
+    static boolean isChest(String itemId) {
+        return ContainerRules.isVanillaChest(itemId);
+    }
+
+    /** Any block this mod can pick up: vanilla chests plus generic storage (see {@link ContainerRules}). */
     static boolean isPickupChest(BlockType blockType) {
-        var item = blockType == null ? null : blockType.getItem();
-        return item != null && isChest(item.getId())
-                && BlockEntity.declaresComponent(blockType, ItemContainerBlock.getComponentType());
+        return ContainerRules.current().isPickupContainer(blockType);
+    }
+
+    /** Item form of a pick-up-able block (used to register carry, filled and preview variants). */
+    static boolean isPickupItem(Item item) {
+        return ContainerRules.current().isPickupItem(item);
+    }
+
+    static boolean isPickupItemId(String itemId) {
+        return itemId != null && isPickupItem(Item.getAssetMap().getAsset(itemId));
     }
 
     static boolean isPickupGesture(InteractionType type, boolean crouching, ChestPickupSettings settings) {

@@ -24,7 +24,7 @@ final class ChestPickupSettingsCommand extends AbstractPlayerCommand {
     static final String UI_PATH = "Pages/PickUpChests/Settings.ui";
 
     ChestPickupSettingsCommand() {
-        super("pickupchests", "Choose how to pick up chests and which action to use.");
+        super("pickupchests", "Choose how to pick up containers and which action to use.");
         requireNoPermission();
     }
 
@@ -66,8 +66,10 @@ final class ChestPickupSettingsCommand extends AbstractPlayerCommand {
                 close();
                 return;
             }
-            if (ChestCarrySystem.isCarryingChest(store.getComponent(ref, CarriedBlock.getComponentType()))) {
-                playerRef.sendMessage(Message.raw("Put down the chest before changing pickup settings."));
+            var carried = store.getComponent(ref, CarriedBlock.getComponentType());
+            if (ChestCarrySystem.isCarryingChest(carried)) {
+                playerRef.sendMessage(Message.raw("Put down the " + ChestPickupSystem.noun(carried)
+                        + " before changing pickup settings."));
                 sendUpdate();
                 return;
             }

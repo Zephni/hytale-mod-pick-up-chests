@@ -35,6 +35,7 @@ final class ChestPickupHintSystem extends EntityTickingSystem<EntityStore> {
         var carried = commands.getComponent(chunk.getReferenceTo(index), CarriedBlock.getComponentType());
         boolean carrying = ChestCarrySystem.isCarryingChest(carried);
         boolean visible = carrying;
+        BlockType targetBlock = null;
         var ref = chunk.getReferenceTo(index);
         var target = TargetUtil.getTargetBlock(ref, ChestPickupSystem.PICKUP_RANGE, commands);
         if (carried == null && target != null) {
@@ -42,17 +43,18 @@ final class ChestPickupHintSystem extends EntityTickingSystem<EntityStore> {
             var sectionRef = chunks.getChunkSectionReferenceAtBlock(target.x, target.y, target.z);
             if (sectionRef != null && sectionRef.isValid()) {
                 var section = chunks.getStore().getComponent(sectionRef, BlockSection.getComponentType());
-                var block = section == null ? null
+                targetBlock = section == null ? null
                         : BlockType.getAssetMap().getAsset(section.get(target.x, target.y, target.z));
-                visible = shouldShow(block)
+                visible = shouldShow(targetBlock)
                         && store.getExternalData().getWorld().getGameplayConfig()
-                                .getWorldConfig().isBlockBreakingAllowed(block);
+                                .getWorldConfig().isBlockBreakingAllowed(targetBlock);
             }
         }
+        String noun = carrying ? ChestPickupSystem.noun(carried) : ChestPickupSystem.noun(targetBlock);
         if (existing instanceof PickupHintHud hint) {
-            hint.setState(visible, settings.secondaryAction(), settings.carryInHands(), carrying);
+            hint.setState(visible, settings.secondaryAction(), settings.carryInHands(), carrying, noun);
         } else if (visible) {
-            huds.addCustomHud(playerRef, new PickupHintHud(playerRef, settings, carrying));
+            huds.addCustomHud(playerRef, new PickupHintHud(playerRef, settings, carrying, noun));
         }
     }
 
@@ -61,11 +63,18 @@ final class ChestPickupHintSystem extends EntityTickingSystem<EntityStore> {
     }
 
     static String hintText(boolean secondaryAction, boolean carryInHands, boolean carrying) {
+        return hintText(secondaryAction, carryInHands, carrying, "chest");
+    }
+
+    static String hintText(boolean secondaryAction, boolean carryInHands, boolean carrying, String noun) {
+        if (noun == null || noun.isBlank()) {
+            noun = "container";
+        }
         if (carrying) {
-            return "Release crouch; use Secondary to place chest";
+            return "Release crouch; use Secondary to place " + noun;
         }
         return "Crouch + " + (secondaryAction ? "Secondary" : "Interact")
-                + (carryInHands ? " to carry chest" : " to pick up chest");
+                + (carryInHands ? " to carry " : " to pick up ") + noun;
     }
 
     private static final class PickupHintHud extends CustomUIHud {
@@ -73,12 +82,14 @@ final class ChestPickupHintSystem extends EntityTickingSystem<EntityStore> {
         private boolean secondaryAction;
         private boolean carryInHands;
         private boolean carrying;
+        private String noun = "container";
 
-        PickupHintHud(PlayerRef playerRef, ChestPickupSettings settings, boolean carrying) {
+        PickupHintHud(PlayerRef playerRef, ChestPickupSettings settings, boolean carrying, String noun) {
             super(playerRef, HUD_KEY);
             secondaryAction = settings.secondaryAction();
             carryInHands = settings.carryInHands();
             this.carrying = carrying;
+            this.noun = noun == null || noun.isBlank() ? "container" : noun;
         }
 
         @Override
@@ -87,12 +98,17 @@ final class ChestPickupHintSystem extends EntityTickingSystem<EntityStore> {
             applyState(builder);
         }
 
-        void setState(boolean next, boolean secondary, boolean carry, boolean nextCarrying) {
-            if (visible != next || secondaryAction != secondary || carryInHands != carry || carrying != nextCarrying) {
+        void setState(boolean next, boolean secondary, boolean carry, boolean nextCarrying, String nextNoun) {
+            if (nextNoun == null || nextNoun.isBlank()) {
+                nextNoun = "container";
+            }
+            if (visible != next || secondaryAction != secondary || carryInHands != carry
+                    || carrying != nextCarrying || !noun.equals(nextNoun)) {
                 visible = next;
                 secondaryAction = secondary;
                 carryInHands = carry;
                 carrying = nextCarrying;
+                noun = nextNoun;
                 var builder = new UICommandBuilder();
                 applyState(builder);
                 update(false, builder);
@@ -101,7 +117,7 @@ final class ChestPickupHintSystem extends EntityTickingSystem<EntityStore> {
 
         private void applyState(UICommandBuilder builder) {
             builder.set("#PickupHint.Visible", visible);
-            builder.set("#PickupHint.Text", hintText(secondaryAction, carryInHands, carrying));
+            builder.set("#PickupHint.Text", hintText(secondaryAction, carryInHands, carrying, noun));
         }
     }
 }

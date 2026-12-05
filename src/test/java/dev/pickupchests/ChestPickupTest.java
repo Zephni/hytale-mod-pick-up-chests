@@ -116,6 +116,15 @@ public final class ChestPickupTest extends JavaPlugin {
                         .equals("Release crouch; use Secondary to place chest");
             }
         }
+        assert ChestPickupHintSystem.hintText(false, true, false, "container")
+                .equals("Crouch + Interact to carry container");
+        assert ChestPickupHintSystem.hintText(false, false, false, "container")
+                .equals("Crouch + Interact to pick up container");
+        assert ChestPickupHintSystem.hintText(false, true, true, "container")
+                .equals("Release crouch; use Secondary to place container");
+        assert ChestPickupSystem.noun("Furniture_Crude_Chest_Small").equals("chest");
+        assert ChestPickupSystem.noun("Furniture_Crude_Barrel").equals("container");
+        assert ChestPickupSystem.titled("container").equals("Container");
         for (String path : new String[]{ChestPickupHintSystem.UI_PATH, ChestPickupSettingsCommand.UI_PATH}) {
             var asset = CommonAssetRegistry.getByName("UI/Custom/" + path);
             assert asset != null : path;
@@ -157,7 +166,7 @@ public final class ChestPickupTest extends JavaPlugin {
         int roundTrips = 0;
         for (var block : BlockType.getAssetMap().getAssetMap().values()) {
             var item = block.getItem();
-            if (item == null || !ChestPickupSystem.isChest(item.getId()) || block.getBlockEntity() == null) {
+            if (item == null || !ChestPickupSystem.isPickupChest(block) || block.getBlockEntity() == null) {
                 continue;
             }
             var holder = block.getBlockEntity().clone();
@@ -232,6 +241,7 @@ public final class ChestPickupTest extends JavaPlugin {
         }
         testPreviewLimit();
         testLegacyInventory();
+        int containerKinds = testContainerRules();
         ChestBreakTest.run();
         assert roundTrips >= 20 : "Expected at least 20 chest block variants, got " + roundTrips;
         String result = "PASS: native small/large chest break drops, hotbar/storage pickup change notifications, "
@@ -241,14 +251,80 @@ public final class ChestPickupTest extends JavaPlugin {
                 + "queued remote crouch/release input, click targets and five-block range, "
                 + "saved personal settings, carry pickup guard, "
                 + "preserved controls, full inventory, filled icon, "
-                + "tooltip preview limits, native block keys and " + roundTrips
-                + " inventory/carried chest-content and display persistence round trips.";
+                + "tooltip preview limits, native block keys, " + containerKinds
+                + " accepted container blocks (barrels/generic ItemContainerBlock, benches/droplists/deny list refused) and "
+                + roundTrips + " inventory/carried container-content and display persistence round trips.";
         try {
             Files.writeString(Path.of(System.getProperty("pickupchests.testResult")), result);
         } catch (IOException error) {
             throw new UncheckedIOException(error);
         }
         getLogger().atInfo().log(result);
+    }
+
+    /**
+     * Generic container support. Writes the acceptance matrix (every block that declares ItemContainerBlock)
+     * to container-dump.tsv next to the result file, so a human can review what will and won't be picked up.
+     */
+    private static int testContainerRules() {
+        var rules = ContainerRules.current();
+        assert rules.allContainers() : "Generic container support must be on by default";
+        var dump = new StringBuilder("block\titem\tbench\tdroplist\tcapacity\tvanillaChest\taccepted\n");
+        int accepted = 0;
+        var blocks = new java.util.TreeMap<>(BlockType.getAssetMap().getAssetMap());
+        for (var block : blocks.values()) {
+            if (!com.hypixel.hytale.server.core.modules.block.BlockEntity.declaresComponent(
+                    block, ItemContainerBlock.getComponentType())) {
+                continue;
+            }
+            var item = block.getItem();
+            var template = block.getBlockEntity().getComponent(ItemContainerBlock.getComponentType());
+            boolean ok = ChestPickupSystem.isPickupChest(block);
+            boolean vanilla = item != null && ChestPickupSystem.isChest(item.getId());
+            dump.append(block.getId()).append('\t').append(item == null ? "" : item.getId()).append('\t')
+                    .append(block.getBench() != null).append('\t')
+                    .append(template.getDroplist() == null ? "" : template.getDroplist()).append('\t')
+                    .append(template.getCapacity()).append('\t').append(vanilla).append('\t').append(ok).append('\n');
+            if (!ok) {
+                continue;
+            }
+            accepted++;
+            assert item != null : block.getId();
+            assert vanilla || block.getBench() == null : "Bench accepted as container: " + block.getId();
+            assert vanilla || template.getDroplist() == null || template.getDroplist().isBlank()
+                    : "Loot/droplist container accepted: " + block.getId();
+            assert !ContainerRules.BUILT_IN_BLOCKED.contains(item.getId()) : block.getId();
+            assert ChestPickupSystem.isPickupItem(item) : "Item form not registered for " + block.getId();
+            assert Item.getAssetMap().getAsset(FilledChestItems.PREFIX + item.getId()) != null
+                    : "Missing filled variant for " + item.getId();
+            assert ChestPickupHintSystem.shouldShow(block) : block.getId();
+        }
+        try {
+            var result = Path.of(System.getProperty("pickupchests.testResult"));
+            Files.writeString(result.resolveSibling("container-dump.tsv"), dump.toString());
+        } catch (IOException error) {
+            throw new UncheckedIOException(error);
+        }
+        assert !ChestPickupHintSystem.shouldShow(BlockType.getAssetMap().getAsset("Furniture_Crude_Workbench"));
+        assert !ChestPickupSystem.isPickupItemId("Armor_Iron_Chest");
+        assert !ChestPickupSystem.isPickupItemId(FilledChestItems.PREFIX + "Furniture_Crude_Chest_Small");
+        var barrel = BlockType.getAssetMap().getAsset("Furniture_Crude_Barrel");
+        if (barrel != null && com.hypixel.hytale.server.core.modules.block.BlockEntity.declaresComponent(
+                barrel, ItemContainerBlock.getComponentType())) {
+            assert ChestPickupSystem.isPickupChest(barrel) : "Crude barrel should be supported";
+            assert ChestPickupSystem.noun(barrel).equals("container");
+            assert ChestPickupHintSystem.hintText(false, true, false, ChestPickupSystem.noun(barrel))
+                    .equals("Crouch + Interact to carry container");
+            assert new ContainerRules(true).isPickupContainer(barrel);
+            assert !new ContainerRules(false).isPickupContainer(barrel) : "AllContainers=false must restore chests-only";
+            assert !new ContainerRules(true, "Furniture_Crude_Barrel").isPickupContainer(barrel)
+                    : "Server BlockedIds must be honoured";
+        }
+        var chest = BlockType.getAssetMap().getAsset("Furniture_Crude_Chest_Small");
+        assert new ContainerRules(false).isPickupContainer(chest) : "Vanilla chests stay supported";
+        assert new ContainerRules(true, "Something_Else").isPickupContainer(chest);
+        assert accepted > 0;
+        return accepted;
     }
 
     private static void assertNativeAssets(java.util.Map<String, Interaction> interactions,

@@ -1,8 +1,8 @@
 {
   "Group": "MugHeadStudios",
   "Name": "PickUpChests",
-  "Version": "1.0.0",
-  "Description": "Crouch and interact to carry chests with their contents. Includes personal controls and inventory contents previews.",
+  "Version": "1.1.0",
+  "Description": "Crouch and interact to carry chests, barrels and other storage with their contents. Includes personal controls and inventory contents previews.",
   "Authors": [
     { "Name": "MugHeadStudios" }
   ],

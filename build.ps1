@@ -75,7 +75,7 @@ Copy-Item (Join-Path $PSScriptRoot "src\main\resources\*") $classes -Recurse -Fo
 & java (Join-Path $PSScriptRoot "tools\GenerateFilledChestIcon.java") `
     (Join-Path $classes "Common\Icons\PickUpChests\FilledChest.png")
 if ($LASTEXITCODE -ne 0) { throw "Filled chest icon generation failed." }
-$output = Join-Path $build "PickUpChests-1.0.0.jar"
+$output = Join-Path $build "PickUpChests-1.1.0.jar"
 & jar --create --file $output -C $classes .
 if ($LASTEXITCODE -ne 0) { throw "JAR packaging failed." }
 
