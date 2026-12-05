@@ -107,7 +107,7 @@ final class FilledChestItems {
         if (occupied > PREVIEW_LIMIT) {
             description.insert("\n... and " + (occupied - PREVIEW_LIMIT) + " more occupied slots.");
         }
-        description.insert("\nPlace the chest to access its contents.");
+        description.insert("\nPlace it to access its contents.");
         return new ItemStack(filledId, 1)
                 .withMetadata(ItemStack.Metadata.BLOCK_HOLDER, ChunkStore.REGISTRY.serialize(holder))
                 .withMetadata(ItemDisplayMetadata.KEYED_CODEC, new ItemDisplayMetadata(name, description));

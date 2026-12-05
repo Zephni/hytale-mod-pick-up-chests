@@ -116,6 +116,15 @@ public final class ChestPickupTest extends JavaPlugin {
                         .equals("Release crouch; use Secondary to place chest");
             }
         }
+        assert ChestPickupHintSystem.hintText(false, true, false, "container")
+                .equals("Crouch + Interact to carry container");
+        assert ChestPickupHintSystem.hintText(false, false, false, "container")
+                .equals("Crouch + Interact to pick up container");
+        assert ChestPickupHintSystem.hintText(false, true, true, "container")
+                .equals("Release crouch; use Secondary to place container");
+        assert ChestPickupSystem.noun("Furniture_Crude_Chest_Small").equals("chest");
+        assert ChestPickupSystem.noun("Furniture_Crude_Barrel").equals("container");
+        assert ChestPickupSystem.titled("container").equals("Container");
         for (String path : new String[]{ChestPickupHintSystem.UI_PATH, ChestPickupSettingsCommand.UI_PATH}) {
             var asset = CommonAssetRegistry.getByName("UI/Custom/" + path);
             assert asset != null : path;
@@ -303,6 +312,9 @@ public final class ChestPickupTest extends JavaPlugin {
         if (barrel != null && com.hypixel.hytale.server.core.modules.block.BlockEntity.declaresComponent(
                 barrel, ItemContainerBlock.getComponentType())) {
             assert ChestPickupSystem.isPickupChest(barrel) : "Crude barrel should be supported";
+            assert ChestPickupSystem.noun(barrel).equals("container");
+            assert ChestPickupHintSystem.hintText(false, true, false, ChestPickupSystem.noun(barrel))
+                    .equals("Crouch + Interact to carry container");
             assert new ContainerRules(true).isPickupContainer(barrel);
             assert !new ContainerRules(false).isPickupContainer(barrel) : "AllContainers=false must restore chests-only";
             assert !new ContainerRules(true, "Furniture_Crude_Barrel").isPickupContainer(barrel)

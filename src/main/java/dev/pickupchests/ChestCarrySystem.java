@@ -172,10 +172,12 @@ final class ChestCarrySystem extends EntityTickingSystem<EntityStore> {
         @Override
         public void handle(int index, ArchetypeChunk<EntityStore> chunk, Store<EntityStore> store,
                            CommandBuffer<EntityStore> commands, InteractivelyPickupItemEvent event) {
-            if (!event.isCancelled() && isCarryingChest(chunk.getComponent(index, CarriedBlock.getComponentType()))) {
+            var carried = chunk.getComponent(index, CarriedBlock.getComponentType());
+            if (!event.isCancelled() && isCarryingChest(carried)) {
                 event.setCancelled(true);
                 chunk.getComponent(index, PlayerRef.getComponentType())
-                        .sendMessage(Message.raw("Put down the chest before picking up other items."));
+                        .sendMessage(Message.raw("Put down the " + ChestPickupSystem.noun(carried)
+                                + " before picking up other items."));
             }
         }
 
@@ -194,10 +196,12 @@ final class ChestCarrySystem extends EntityTickingSystem<EntityStore> {
         @Override
         public void handle(int index, ArchetypeChunk<EntityStore> chunk, Store<EntityStore> store,
                            CommandBuffer<EntityStore> commands, DropItemEvent.PlayerRequest event) {
-            if (!event.isCancelled() && isCarryingChest(chunk.getComponent(index, CarriedBlock.getComponentType()))) {
+            var carried = chunk.getComponent(index, CarriedBlock.getComponentType());
+            if (!event.isCancelled() && isCarryingChest(carried)) {
                 event.setCancelled(true);
                 chunk.getComponent(index, PlayerRef.getComponentType())
-                        .sendMessage(Message.raw("Place the chest down before dropping items."));
+                        .sendMessage(Message.raw("Place the " + ChestPickupSystem.noun(carried)
+                                + " down before dropping items."));
             }
         }
     }
