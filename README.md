@@ -43,8 +43,34 @@ the normal open hint is unchanged. While carrying, the prompt instead shows
 until you put the chest down.
 
 Supports vanilla single and double furniture chests (small and large), including stolen Goblin chests.
-Barrels, workbenches and unrelated containers are not affected. No new recipes,
-client patching or external libraries are needed.
+
+**Barrels and other storage (next release).** Any other placeable block that uses
+Hytale's standard item container (`ItemContainerBlock`) can be picked up too:
+barrels, crates, and storage blocks added by other mods, provided those mods use
+the vanilla container component. These are excluded:
+
+- Crafting benches and processing stations (use Pick Up Stations for those).
+- Loot/stash containers that roll a droplist.
+- Loot props that aren't player storage (`Furniture_Ancient_Barrel`,
+  `Furniture_Village_Crate`, `Furniture_Ancient_Sack`, `Throwable_Explosive_Barrel`,
+  `Furniture_Goblin_Pot_Loot`), plus anything a server owner adds to the deny list.
+
+Storage mods that use their own private inventory component are not detected.
+No new recipes, client patching or external libraries are needed.
+
+### Server options (`ContainerSupport.json`)
+
+The plugin reads `ContainerSupport.json` from its data folder
+(typically `mods/MugHeadStudios_PickUpChests/`) and tries to write the defaults there on start.
+If it isn't there, create it:
+
+```json
+{ "AllContainers": true, "BlockedIds": [] }
+```
+
+- `AllContainers: false` restores the 1.0 behaviour (vanilla chests only).
+- `BlockedIds` lists extra item or block ids that must never be picked up,
+  for example a modded storage block you want to keep fixed in place.
 
 ## Personal settings and carry mode
 
@@ -143,6 +169,12 @@ separate client plugin. See the official
 for server setup and general mod installation.
 
 ## Build
+
+On Linux/macOS, `./build.sh --server-jar PATH [--check-server-jar PATH] [--assets-zip PATH] [--test]`
+does the same compile, compile-check, package and native test steps as `build.ps1`
+(without the Windows install step). The official server JARs are published at
+`https://maven.hytale.com/release` and `https://maven.hytale.com/pre-release`
+(`com.hypixel.hytale:Server`); `Assets.zip` still comes from your own Hytale install.
 
 Requires **JDK 25**, including `java`, `javac` and `jar` on `PATH`, and a legally
 installed Hytale 0.7.x or 0.8 server JAR. No Maven/Gradle installation or downloads are

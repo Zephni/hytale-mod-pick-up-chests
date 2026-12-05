@@ -41,7 +41,7 @@ final class ChestCarrySystem extends EntityTickingSystem<EntityStore> {
     static void registerItems() {
         var items = new ArrayList<Item>();
         for (var item : Item.getAssetMap().getAssetMap().values()) {
-            if (ChestPickupSystem.isChest(item.getId())) {
+            if (ChestPickupSystem.isPickupItem(item)) {
                 items.add(new CarryItem(item));
             }
         }

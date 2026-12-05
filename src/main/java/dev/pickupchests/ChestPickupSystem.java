@@ -14,6 +14,7 @@ import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.protocol.BlockPosition;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.event.events.ecs.BreakBlockEvent;
 import com.hypixel.hytale.server.core.event.events.ecs.UseBlockEvent;
@@ -259,15 +260,23 @@ final class ChestPickupSystem extends EntityEventSystem<EntityStore, Interaction
         }
     }
 
+    /** Original vanilla-chest name rule; still always supported. */
     static boolean isChest(String itemId) {
-        return itemId.startsWith("Furniture_")
-                && (itemId.contains("_Chest_") || itemId.contains("_ChestStolen_"));
+        return ContainerRules.isVanillaChest(itemId);
     }
 
+    /** Any block this mod can pick up: vanilla chests plus generic storage (see {@link ContainerRules}). */
     static boolean isPickupChest(BlockType blockType) {
-        var item = blockType == null ? null : blockType.getItem();
-        return item != null && isChest(item.getId())
-                && BlockEntity.declaresComponent(blockType, ItemContainerBlock.getComponentType());
+        return ContainerRules.current().isPickupContainer(blockType);
+    }
+
+    /** Item form of a pick-up-able block (used to register carry, filled and preview variants). */
+    static boolean isPickupItem(Item item) {
+        return ContainerRules.current().isPickupItem(item);
+    }
+
+    static boolean isPickupItemId(String itemId) {
+        return itemId != null && isPickupItem(Item.getAssetMap().getAsset(itemId));
     }
 
     static boolean isPickupGesture(InteractionType type, boolean crouching, ChestPickupSettings settings) {

@@ -38,7 +38,7 @@ final class FilledChestItems {
         for (short slot = 0; slot < inventory.getCapacity(); slot++) {
             var stack = inventory.getItemStack(slot);
             if (ItemStack.isEmpty(stack) || stack.getQuantity() != 1
-                    || !ChestPickupSystem.isChest(stack.getItemId())) {
+                    || !ChestPickupSystem.isPickupItemId(stack.getItemId())) {
                 continue;
             }
             var holder = stack.getFromMetadataOrNull(ItemStack.Metadata.BLOCK_HOLDER, ChunkStore.REGISTRY.getEntityCodec());
@@ -58,7 +58,7 @@ final class FilledChestItems {
         }
         List<Item> variants = new ArrayList<>();
         for (var item : Item.getAssetMap().getAssetMap().values()) {
-            if (ChestPickupSystem.isChest(item.getId())) {
+            if (ChestPickupSystem.isPickupItem(item)) {
                 variants.add(new FilledItem(item));
             }
         }
