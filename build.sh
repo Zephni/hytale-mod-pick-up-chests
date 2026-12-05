@@ -5,7 +5,7 @@
 # --test boots the real dedicated server (offline mode) with the native test plugin; needs Assets.zip.
 set -euo pipefail
 cd "$(dirname "$0")"
-NAME=PickUpChests
+NAME=PickUpChestsAndStuff
 PROP=pickupchests
 VERSION=$(sed -n 's/.*"Version": *"\([^"]*\)".*/\1/p' src/main/resources/manifest.json)
 SERVER_JAR=""; CHECK_JAR=""; ASSETS_ZIP=""; TEST=0

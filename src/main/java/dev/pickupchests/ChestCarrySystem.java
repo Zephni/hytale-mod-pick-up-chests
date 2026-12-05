@@ -46,7 +46,7 @@ final class ChestCarrySystem extends EntityTickingSystem<EntityStore> {
             }
         }
         if (items.isEmpty()) {
-            throw new IllegalStateException("No chest items were loaded");
+            throw new IllegalStateException("No pick-up-able items were loaded");
         }
         var result = Item.getAssetStore().loadAssets("MugHeadStudios:PickUpChests", items);
         if (result.hasFailed()) {
@@ -58,12 +58,12 @@ final class ChestCarrySystem extends EntityTickingSystem<EntityStore> {
         // Item loading regenerates block states, so apply this after registering all item variants.
         var blocks = new ArrayList<BlockType>();
         for (var block : BlockType.getAssetMap().getAssetMap().values()) {
-            if (ChestPickupSystem.isPickupChest(block)) {
+            if (ChestPickupSystem.isKnownBlock(block)) {
                 blocks.add(new PreviewBlock(block));
             }
         }
         if (blocks.isEmpty()) {
-            throw new IllegalStateException("No chest blocks were loaded");
+            throw new IllegalStateException("No pick-up-able blocks were loaded");
         }
         var blockResult = BlockType.getAssetStore().loadAssets("MugHeadStudios:PickUpChests", blocks);
         if (blockResult.hasFailed()) {
@@ -115,7 +115,7 @@ final class ChestCarrySystem extends EntityTickingSystem<EntityStore> {
     }
 
     static boolean isCarryingChest(CarriedBlock carried) {
-        return carried != null && carried.getBlockTypeKey() != null && ChestPickupSystem.isPickupChest(
+        return carried != null && carried.getBlockTypeKey() != null && ChestPickupSystem.isKnownBlock(
                 BlockType.getAssetMap().getAsset(carried.getBlockTypeKey()));
     }
 
