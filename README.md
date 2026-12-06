@@ -1,16 +1,17 @@
-# Pick Up Chests - Hytale 0.7.x and 0.8
+# Pick Up Chests & Stuff - Hytale 0.7.x and 0.8
 
 A mod by **MugHeadStudios** (`MugHeadStudios:PickUpChests`).
 
-![Pick Up Chests icon](distribution/icon.png)
+![Pick Up Chests & Stuff icon](distribution/icon.png)
 
 ## Public listing
 
 The [CurseForge submission materials](distribution/curseforge.md) include the
 project description, original gold-chest pickup icon, and
-release checklist. [Pick Up Chests on CurseForge](https://www.curseforge.com/hytale/mods/pick-up-chests)
-version 1.0.0 has been submitted with the author's final approval and is awaiting
-moderation.
+release checklist. [Pick Up Chests & Stuff on CurseForge](https://www.curseforge.com/hytale/mods/pick-up-chests)
+(the project slug stays `pick-up-chests`). Version 1.2.0 renames the mod from Pick Up Chests,
+folds in workstations from the separate Pick Up Stations mod and adds a server toggle for
+each type of thing. Version 1.1.0 added barrels and other storage.
 The mod and original artwork are [All Rights Reserved](LICENSE).
 
 A server-side Java plugin with a small asset pack: **crouch and interact with a
@@ -43,8 +44,85 @@ the normal open hint is unchanged. While carrying, the prompt instead shows
 until you put the chest down.
 
 Supports vanilla single and double furniture chests (small and large), including stolen Goblin chests.
-Barrels, workbenches and unrelated containers are not affected. No new recipes,
-client patching or external libraries are needed.
+
+## What can be picked up
+
+| Type | Setting | Examples |
+| --- | --- | --- |
+| Vanilla chests | `VanillaChests` | small, large and stolen Goblin furniture chests |
+| Vanilla storage | `VanillaStorage` | barrels, crates and other Hytale storage blocks |
+| Mod storage | `ModStorage` | storage blocks from other mods that use Hytale's `ItemContainerBlock` |
+| Vanilla stations | `VanillaStations` | workbench, furnace, campfire, anvil and the other Hytale benches |
+| Mod stations | `ModStations` | benches from other mods that use Hytale's `BenchBlock` |
+
+Storage keeps its contents. Stations keep their saved block data, including their
+upgrade tier and upgrade materials, and processing stations keep their processing data. "Vanilla" means
+the block comes from Hytale's own asset pack; anything added by another mod counts as "mod".
+
+Never picked up:
+
+- Loot/stash containers that roll a droplist, including ones with a locked loot state.
+- Loot props, encounter objectives and puzzle pieces that aren't player blocks
+  (`Furniture_Ancient_Barrel`, `Furniture_Village_Crate`, `Furniture_Ancient_Sack`,
+  `Throwable_Explosive_Barrel`, `Furniture_Goblin_Pot_Loot`, `Furniture_Goblin_Coffer`,
+  `GoblinLab_Tinkering_Bench`), plus anything a server owner adds to `BlockedIds`.
+- Storage or benches from mods that use their own private components instead of
+  Hytale's standard ones (they aren't detected).
+
+The in-game hint and chat messages say "chest", "container" or "station" to match.
+No new recipes, client patching or external libraries are needed.
+
+### Server settings (`PickUpSettings.json`)
+
+The plugin reads `PickUpSettings.json` from its data folder
+(typically `mods/MugHeadStudios_PickUpChests/`) and tries to write it there on start.
+Edit it while the server is stopped; changes apply on the next start.
+
+```json
+{
+  "VanillaChests": true,
+  "VanillaStorage": true,
+  "ModStorage": true,
+  "VanillaStations": true,
+  "ModStations": true,
+  "BlockedIds": [],
+  "SettingsVersion": 1
+}
+```
+
+- Each toggle switches one type on or off. Everything is on by default.
+- `BlockedIds` lists extra item or block ids that must never be picked up.
+- Turning a type off only stops new pickups. Items and carried blocks already picked up
+  can still be placed, so nothing is lost.
+- Personal settings (`/pickupchests`: carry in hands or inventory, Interact or Secondary)
+  still apply to everything the server allows. The server toggles are file-only for now;
+  they aren't in the `/pickupchests` panel because that panel is per-player.
+
+**Upgrading from 1.1.0 or Pick Up Stations.** On the first start of 1.2.0
+(`SettingsVersion` missing or 0) the old settings are imported once:
+
+- `ContainerSupport.json` (Pick Up Chests 1.1.0): `AllContainers: false` turns off
+  `VanillaStorage` and `ModStorage`. Its `BlockedIds` are copied.
+- `StationSupport.json` from `mods/MugHeadStudios_PickUpStations/` (Pick Up Stations 1.1.0),
+  if present: `BenchPrefixOnly: true` turns off `ModStations`. Its `BlockedIds` are copied.
+
+The old files are left in place and are not read again.
+
+### Pick Up Stations
+
+Pick Up Stations is now part of this mod. If the old **Pick Up Stations** mod
+(`MugHeadStudios:PickUpStations`) is still installed and enabled, Pick Up Chests & Stuff
+detects it on start, leaves workstations to it and logs a warning. Chests and storage keep
+working. Remove Pick Up Stations to use the station toggles here instead.
+
+Items saved by either mod still work:
+
+- Filled chests and containers from Pick Up Chests 1.1.0 keep the same item ids.
+- Stations picked up into the inventory by Pick Up Stations are normal Hytale items with
+  the station data attached, so they place with or without either mod.
+- A station being carried in hands with Pick Up Stations (for example in a saved
+  game) uses Hytale's native carried-block data, and this mod registers the carry
+  controls for station items, so it can be placed after switching mods.
 
 ## Personal settings and carry mode
 
@@ -101,14 +179,15 @@ do not need to install a separate client mod.
 ## Install in single-player (Windows)
 
 1. Close your world and back up the save before trying a new mod.
-2. Copy `build\PickUpChests-1.0.0.jar` into
+2. Copy `build\PickUpChestsAndStuff-1.2.0.jar` into
    `%APPDATA%\Hytale\UserData\Mods`.
-   Replace the existing JAR when updating. If you installed the temporarily named
-   `PickUpChests-1.1.0.jar`, remove that file; do not keep both installed.
-3. Start Hytale **0.7.x** or **0.8** (pre-release 0.8.0-pre.7 or later), enable **PickUpChests** in the world's mod list, and
+   Replace the existing JAR when updating. Remove any older `PickUpChests-1.0.0.jar` or
+   `PickUpChests-1.1.0.jar` so only one copy is installed. Remove Pick Up Stations too
+   if you want this mod to handle workstations.
+3. Start Hytale **0.7.x** or **0.8** (pre-release 0.8.0-pre.7 or later), enable **PickUpChests** (shown as Pick Up Chests & Stuff in its description) in the world's mod list, and
    load the world. Restart the game if the newly copied mod is not listed.
 4. Crouch and press Interact (default
-   CTRL + F) at a closed chest within five blocks. An empty hand works, as does
+   CTRL + F) at a closed chest, barrel, workstation or other supported block within five blocks. An empty hand works, as does
    holding an item. The plugin confirms pickup in chat. Use `/pickupchests`
    to choose carrying in hands or crouch + Secondary instead.
 5. Release crouch and use Secondary (right-click by default) to place the carried
@@ -120,7 +199,7 @@ From PowerShell in this project, after building:
 ```powershell
 $mods = Join-Path $env:APPDATA "Hytale\UserData\Mods"
 New-Item -ItemType Directory -Force -Path $mods | Out-Null
-Copy-Item ".\build\PickUpChests-1.0.0.jar" $mods -Force
+Copy-Item ".\build\PickUpChestsAndStuff-1.2.0.jar" $mods -Force
 ```
 
 Local builds automatically replace this JAR in your Hytale Mods directory;
@@ -144,6 +223,12 @@ for server setup and general mod installation.
 
 ## Build
 
+On Linux/macOS, `./build.sh --server-jar PATH [--check-server-jar PATH] [--assets-zip PATH] [--test]`
+does the same compile, compile-check, package and native test steps as `build.ps1`
+(without the Windows install step). The official server JARs are published at
+`https://maven.hytale.com/release` and `https://maven.hytale.com/pre-release`
+(`com.hypixel.hytale:Server`); `Assets.zip` still comes from your own Hytale install.
+
 Requires **JDK 25**, including `java`, `javac` and `jar` on `PATH`, and a legally
 installed Hytale 0.7.x or 0.8 server JAR. No Maven/Gradle installation or downloads are
 required. The server and game assets are not bundled.
@@ -159,11 +244,10 @@ By default, this uses the release installation under
 .\build.ps1 -ServerJar "D:\Hytale\Server\HytaleServer.jar"
 ```
 
-Development builds stay at **1.0.0** and overwrite the same
-`build\PickUpChests-1.0.0.jar`; do not bump the version during 1.0 development.
+The current release is **1.2.0**. Builds overwrite `build\PickUpChestsAndStuff-1.2.0.jar`.
 After a successful build (and successful tests when using `-Test`), the script
 also copies the production JAR to `%APPDATA%\Hytale\UserData\Mods`, creating
-the directory if needed and replacing the existing `PickUpChests-1.0.0.jar`.
+the directory if needed and replacing the existing `PickUpChestsAndStuff-1.2.0.jar`.
 Close your world before building and reopen it afterward to load the update.
 Copy failures fail the build rather than reporting a successful installation.
 The plugin manifest declares support for `>=0.7.0 <0.8.0 || >=0.8.0-pre.7 <0.9.0`,

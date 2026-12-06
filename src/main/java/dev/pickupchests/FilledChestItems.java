@@ -38,7 +38,7 @@ final class FilledChestItems {
         for (short slot = 0; slot < inventory.getCapacity(); slot++) {
             var stack = inventory.getItemStack(slot);
             if (ItemStack.isEmpty(stack) || stack.getQuantity() != 1
-                    || !ChestPickupSystem.isChest(stack.getItemId())) {
+                    || !ChestPickupSystem.isContainerItemId(stack.getItemId())) {
                 continue;
             }
             var holder = stack.getFromMetadataOrNull(ItemStack.Metadata.BLOCK_HOLDER, ChunkStore.REGISTRY.getEntityCodec());
@@ -58,7 +58,7 @@ final class FilledChestItems {
         }
         List<Item> variants = new ArrayList<>();
         for (var item : Item.getAssetMap().getAssetMap().values()) {
-            if (ChestPickupSystem.isChest(item.getId())) {
+            if (ChestPickupSystem.isContainerItem(item)) {
                 variants.add(new FilledItem(item));
             }
         }
@@ -107,7 +107,7 @@ final class FilledChestItems {
         if (occupied > PREVIEW_LIMIT) {
             description.insert("\n... and " + (occupied - PREVIEW_LIMIT) + " more occupied slots.");
         }
-        description.insert("\nPlace the chest to access its contents.");
+        description.insert("\nPlace it to access its contents.");
         return new ItemStack(filledId, 1)
                 .withMetadata(ItemStack.Metadata.BLOCK_HOLDER, ChunkStore.REGISTRY.serialize(holder))
                 .withMetadata(ItemDisplayMetadata.KEYED_CODEC, new ItemDisplayMetadata(name, description));

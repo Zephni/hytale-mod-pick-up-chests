@@ -41,12 +41,12 @@ final class ChestCarrySystem extends EntityTickingSystem<EntityStore> {
     static void registerItems() {
         var items = new ArrayList<Item>();
         for (var item : Item.getAssetMap().getAssetMap().values()) {
-            if (ChestPickupSystem.isChest(item.getId())) {
+            if (ChestPickupSystem.isPickupItem(item)) {
                 items.add(new CarryItem(item));
             }
         }
         if (items.isEmpty()) {
-            throw new IllegalStateException("No chest items were loaded");
+            throw new IllegalStateException("No pick-up-able items were loaded");
         }
         var result = Item.getAssetStore().loadAssets("MugHeadStudios:PickUpChests", items);
         if (result.hasFailed()) {
@@ -58,12 +58,12 @@ final class ChestCarrySystem extends EntityTickingSystem<EntityStore> {
         // Item loading regenerates block states, so apply this after registering all item variants.
         var blocks = new ArrayList<BlockType>();
         for (var block : BlockType.getAssetMap().getAssetMap().values()) {
-            if (ChestPickupSystem.isPickupChest(block)) {
+            if (ChestPickupSystem.isKnownBlock(block)) {
                 blocks.add(new PreviewBlock(block));
             }
         }
         if (blocks.isEmpty()) {
-            throw new IllegalStateException("No chest blocks were loaded");
+            throw new IllegalStateException("No pick-up-able blocks were loaded");
         }
         var blockResult = BlockType.getAssetStore().loadAssets("MugHeadStudios:PickUpChests", blocks);
         if (blockResult.hasFailed()) {
@@ -115,7 +115,7 @@ final class ChestCarrySystem extends EntityTickingSystem<EntityStore> {
     }
 
     static boolean isCarryingChest(CarriedBlock carried) {
-        return carried != null && carried.getBlockTypeKey() != null && ChestPickupSystem.isPickupChest(
+        return carried != null && carried.getBlockTypeKey() != null && ChestPickupSystem.isKnownBlock(
                 BlockType.getAssetMap().getAsset(carried.getBlockTypeKey()));
     }
 
@@ -172,10 +172,12 @@ final class ChestCarrySystem extends EntityTickingSystem<EntityStore> {
         @Override
         public void handle(int index, ArchetypeChunk<EntityStore> chunk, Store<EntityStore> store,
                            CommandBuffer<EntityStore> commands, InteractivelyPickupItemEvent event) {
-            if (!event.isCancelled() && isCarryingChest(chunk.getComponent(index, CarriedBlock.getComponentType()))) {
+            var carried = chunk.getComponent(index, CarriedBlock.getComponentType());
+            if (!event.isCancelled() && isCarryingChest(carried)) {
                 event.setCancelled(true);
                 chunk.getComponent(index, PlayerRef.getComponentType())
-                        .sendMessage(Message.raw("Put down the chest before picking up other items."));
+                        .sendMessage(Message.raw("Put down the " + ChestPickupSystem.noun(carried)
+                                + " before picking up other items."));
             }
         }
 
@@ -194,10 +196,12 @@ final class ChestCarrySystem extends EntityTickingSystem<EntityStore> {
         @Override
         public void handle(int index, ArchetypeChunk<EntityStore> chunk, Store<EntityStore> store,
                            CommandBuffer<EntityStore> commands, DropItemEvent.PlayerRequest event) {
-            if (!event.isCancelled() && isCarryingChest(chunk.getComponent(index, CarriedBlock.getComponentType()))) {
+            var carried = chunk.getComponent(index, CarriedBlock.getComponentType());
+            if (!event.isCancelled() && isCarryingChest(carried)) {
                 event.setCancelled(true);
                 chunk.getComponent(index, PlayerRef.getComponentType())
-                        .sendMessage(Message.raw("Place the chest down before dropping items."));
+                        .sendMessage(Message.raw("Place the " + ChestPickupSystem.noun(carried)
+                                + " down before dropping items."));
             }
         }
     }
