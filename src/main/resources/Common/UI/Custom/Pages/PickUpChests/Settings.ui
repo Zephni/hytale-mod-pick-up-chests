@@ -25,12 +25,12 @@ Group {
         Group {
           LayoutMode: Left;
           Anchor: (Height: 48);
-          $C.@SecondaryTextButton #Inventory {
-            @Text = "Inventory";
-            @Anchor = Anchor(Width: 280, Right: 12);
-          }
           $C.@SecondaryTextButton #Carry {
             @Text = "Carry in hands";
+            @Anchor = Anchor(Width: 280, Right: 12);
+          }
+          $C.@SecondaryTextButton #Inventory {
+            @Text = "Inventory";
             @Anchor = Anchor(Width: 280);
           }
         }
