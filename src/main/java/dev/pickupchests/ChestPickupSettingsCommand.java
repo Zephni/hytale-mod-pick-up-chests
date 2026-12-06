@@ -24,7 +24,7 @@ final class ChestPickupSettingsCommand extends AbstractPlayerCommand {
     static final String UI_PATH = "Pages/PickUpChests/Settings.ui";
 
     ChestPickupSettingsCommand() {
-        super("pickupchests", "Choose how to pick up containers and which action to use.");
+        super("pickupchests", "Choose how to pick up chests, containers and stations, and which action to use.");
         requireNoPermission();
     }
 
