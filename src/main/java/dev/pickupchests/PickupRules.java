@@ -32,13 +32,19 @@ import java.util.Set;
 final class PickupRules {
     static final int SETTINGS_VERSION = 1;
 
-    /** Loot props and specials that look like storage but are not player containers. */
+    /**
+     * Loot props, encounter objectives and puzzle pieces that look like storage or stations but are not
+     * player blocks: the Goblin coffer (locked loot objective) and the Goblin Lab tinkering bench (a powered
+     * dungeon puzzle bench).
+     */
     static final Set<String> BUILT_IN_BLOCKED = Set.of(
             "Furniture_Ancient_Barrel",
             "Furniture_Village_Crate",
             "Furniture_Ancient_Sack",
             "Throwable_Explosive_Barrel",
-            "Furniture_Goblin_Pot_Loot");
+            "Furniture_Goblin_Pot_Loot",
+            "Furniture_Goblin_Coffer",
+            "GoblinLab_Tinkering_Bench");
 
     static final BuilderCodec<PickupRules> CODEC = BuilderCodec
             .builder(PickupRules.class, PickupRules::new)
@@ -152,6 +158,9 @@ final class PickupRules {
             return null;
         }
         if (BlockEntity.declaresComponent(blockType, BenchBlock.getComponentType())) {
+            if (BUILT_IN_BLOCKED.contains(item.getId()) || BUILT_IN_BLOCKED.contains(blockType.getId())) {
+                return null;
+            }
             return isVanilla(blockType) ? PickupKind.VANILLA_STATION : PickupKind.MOD_STATION;
         }
         if (!BlockEntity.declaresComponent(blockType, ItemContainerBlock.getComponentType())) {
@@ -172,7 +181,33 @@ final class PickupRules {
         if (droplist != null && !droplist.isBlank()) {
             return null;
         }
+        if (hasLootState(blockType) || hasLootState(BlockType.getAssetMap().getAsset(item.getBlockId()))) {
+            return null;
+        }
         return isVanilla(blockType) ? PickupKind.VANILLA_STORAGE : PickupKind.MOD_STORAGE;
+    }
+
+    /**
+     * True when any state of this block rolls a droplist, like the Goblin coffer encounter objective, whose
+     * locked loot states fill it from a loot table. Those are loot props, not player storage.
+     */
+    static boolean hasLootState(BlockType blockType) {
+        var state = blockType == null ? null : blockType.getState();
+        if (state == null) {
+            return false;
+        }
+        for (var name : state.getStateNames()) {
+            var stateBlock = blockType.getBlockForState(name);
+            if (stateBlock == null || stateBlock == blockType || stateBlock.getBlockEntity() == null) {
+                continue;
+            }
+            var stateTemplate = stateBlock.getBlockEntity().getComponent(ItemContainerBlock.getComponentType());
+            var stateDroplist = stateTemplate == null ? null : stateTemplate.getDroplist();
+            if (stateDroplist != null && !stateDroplist.isBlank()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     static PickupKind classify(Item item) {

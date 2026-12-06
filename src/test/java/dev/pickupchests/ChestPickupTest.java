@@ -351,6 +351,15 @@ public final class ChestPickupTest extends JavaPlugin {
             assert ChestPickupHintSystem.hintText(false, true, false, ChestPickupSystem.noun(barrel))
                     .equals("Crouch + Interact to carry container");
         }
+        var coffer = BlockType.getAssetMap().getAsset("Furniture_Goblin_Coffer");
+        if (coffer != null) {
+            assert PickupRules.classify(coffer) == null : "Goblin coffer is a loot objective, not storage";
+            assert !ChestPickupSystem.isPickupChest(coffer);
+        }
+        var labBench = BlockType.getAssetMap().getAsset("GoblinLab_Tinkering_Bench");
+        if (labBench != null) {
+            assert PickupRules.classify(labBench) == null : "Goblin Lab tinkering bench is a puzzle piece";
+        }
         var chest = BlockType.getAssetMap().getAsset("Furniture_Crude_Chest_Small");
         assert PickupRules.classify(chest) == PickupKind.VANILLA_CHEST;
         assert !new PickupRules(false, true, true, true, true).canPickUp(chest) : "VanillaChests=false";
@@ -390,14 +399,18 @@ public final class ChestPickupTest extends JavaPlugin {
 
     private static void assertNativeAssets(java.util.Map<String, Interaction> interactions,
             java.util.Map<String, RootInteraction> roots, java.util.Map<String, BlockType> blocks) {
+        var changed = new java.util.TreeSet<String>();
         for (var entry : interactions.entrySet()) {
-            assert Interaction.getAssetMap().getAsset(entry.getKey()) == entry.getValue()
-                    : "Native interaction changed: " + entry.getKey();
+            if (Interaction.getAssetMap().getAsset(entry.getKey()) != entry.getValue()) {
+                changed.add("interaction " + entry.getKey());
+            }
         }
         for (var entry : roots.entrySet()) {
-            assert RootInteraction.getAssetMap().getAsset(entry.getKey()) == entry.getValue()
-                    : "Native root changed: " + entry.getKey();
+            if (RootInteraction.getAssetMap().getAsset(entry.getKey()) != entry.getValue()) {
+                changed.add("root " + entry.getKey());
+            }
         }
+        assert changed.isEmpty() : "Native interactions changed (" + changed.size() + "): " + changed;
         for (var entry : blocks.entrySet()) {
             var current = BlockType.getAssetMap().getAsset(entry.getKey());
             assert current != null : "Native block removed: " + entry.getKey();

@@ -79,8 +79,8 @@ You can also watch it in this project's Gallery tab.
 - **Native controls:** Follows your rebound Hytale actions. Default pickup is
   **CTRL + F**; default placement is **right-click after releasing crouch**.
 
-It skips one-hit loot barrels and similar props that are meant to break, not to
-be moved. Mods that invent their own private inventory or bench, instead of
+It skips one-hit loot barrels, Goblin coffers, dungeon puzzle benches and similar
+props that aren't meant to be moved. Mods that invent their own private inventory or bench, instead of
 Hytale's standard components, will not be picked up.
 
 ### Coming from Pick Up Stations?

@@ -61,10 +61,11 @@ the block comes from Hytale's own asset pack; anything added by another mod coun
 
 Never picked up:
 
-- Loot/stash containers that roll a droplist.
-- Loot props that aren't player storage (`Furniture_Ancient_Barrel`,
-  `Furniture_Village_Crate`, `Furniture_Ancient_Sack`, `Throwable_Explosive_Barrel`,
-  `Furniture_Goblin_Pot_Loot`), plus anything a server owner adds to `BlockedIds`.
+- Loot/stash containers that roll a droplist, including ones with a locked loot state.
+- Loot props, encounter objectives and puzzle pieces that aren't player blocks
+  (`Furniture_Ancient_Barrel`, `Furniture_Village_Crate`, `Furniture_Ancient_Sack`,
+  `Throwable_Explosive_Barrel`, `Furniture_Goblin_Pot_Loot`, `Furniture_Goblin_Coffer`,
+  `GoblinLab_Tinkering_Bench`), plus anything a server owner adds to `BlockedIds`.
 - Storage or benches from mods that use their own private components instead of
   Hytale's standard ones (they aren't detected).
 
