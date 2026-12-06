@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.plugin.JavaPluginInit;
 import com.hypixel.hytale.server.core.plugin.PluginManager;
 import com.hypixel.hytale.server.core.plugin.PluginState;
+import com.hypixel.hytale.server.core.permissions.PermissionsModule;
 import com.hypixel.hytale.server.core.util.Config;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -32,10 +33,10 @@ public final class PickUpChestsPlugin extends JavaPlugin {
             migrateLegacySettings(rules);
             rules.markMigrated();
         }
-        PickupRules.use(rules);
-        // Best effort: writes PickUpSettings.json with current values so server owners can find and edit it.
-        settings.save();
+        settings.save().join();
+        PickupRules.use(rules.copy());
         PickupRules.setStationsDelegated(isStationsModInstalled());
+        PermissionsModule.registerPermission(ChestPickupSettingsCommand.SERVER_SETTINGS_PERMISSION);
 
         ChestPickupSettings.register(getEntityStoreRegistry());
         getEntityStoreRegistry().registerSystem(new ChestPickupSystem());
@@ -43,8 +44,24 @@ public final class PickUpChestsPlugin extends JavaPlugin {
         getEntityStoreRegistry().registerSystem(new ChestCarrySystem());
         getEntityStoreRegistry().registerSystem(new ChestCarrySystem.InteractivePickupGuard());
         getEntityStoreRegistry().registerSystem(new ChestCarrySystem.DropGuard());
-        getCommandRegistry().registerCommand(new ChestPickupSettingsCommand());
+        getCommandRegistry().registerCommand(new ChestPickupSettingsCommand(this));
         getEventRegistry().registerGlobal(PlayerReadyEvent.class, FilledChestItems::onPlayerReady);
+    }
+
+    /** Saves and applies one server-wide switch without losing concurrent changes. */
+    synchronized void toggleServerSetting(PickupKind kind) {
+        var previous = PickupRules.current();
+        var next = previous.toggle(kind);
+        var saved = settings.get();
+        saved.copyFrom(next);
+        try {
+            settings.save().join();
+        } catch (RuntimeException error) {
+            saved.copyFrom(previous);
+            throw error;
+        }
+        PickupRules.use(next);
+        getLogger().atInfo().log("Pick Up Chests & Stuff settings: " + next.describe());
     }
 
     @Override

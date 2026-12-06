@@ -104,7 +104,7 @@ final class ChestPickupSystem extends EntityEventSystem<EntityStore, Interaction
         }
         var section = blocks.getComponent(sectionRef, BlockSection.getComponentType());
         var blockType = BlockType.getAssetMap().getAsset(section.get(position.x, position.y, position.z));
-        if (!isPickupChest(blockType)) {
+        if (!isPickupChest(blockType, settings)) {
             return;
         }
         event.setCancelled(true);
@@ -134,7 +134,7 @@ final class ChestPickupSystem extends EntityEventSystem<EntityStore, Interaction
         }
         var section = blocks.getComponent(sectionRef, BlockSection.getComponentType());
         var blockType = BlockType.getAssetMap().getAsset(section.get(position.x, position.y, position.z));
-        if (!isPickupChest(blockType)) {
+        if (!isPickupChest(blockType, settings)) {
             reject(event, player, "The " + noun(blockType) + " changed during pickup. Please try again.");
             return;
         }
@@ -328,6 +328,11 @@ final class ChestPickupSystem extends EntityEventSystem<EntityStore, Interaction
     /** Can be picked up now: classified, its toggle on, not blocked, not left to Pick Up Stations. */
     static boolean isPickupChest(BlockType blockType) {
         return blockType != null && PickupRules.current().canPickUp(blockType);
+    }
+
+    /** Applies personal choices in addition to the server's pickup rules. */
+    static boolean isPickupChest(BlockType blockType, ChestPickupSettings settings) {
+        return isPickupChest(blockType) && settings.enabled(PickupRules.classify(blockType));
     }
 
     /** Handled by this mod regardless of toggles (carry guards, carry/preview variants). */

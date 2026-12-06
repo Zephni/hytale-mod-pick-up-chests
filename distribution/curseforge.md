@@ -35,9 +35,15 @@ To open your personal options, use `/pickupchests`:
 | --- | --- |
 | Pick up controls | Ctrl + F / Ctrl + Right Click |
 | Pick up mode | Hold in hands / Inventory |
+| Pickup types | Toggle each type for yourself |
 
-Server owners can switch each type of thing on or off in `PickUpSettings.json`
-in the mod's data folder (`mods/MugHeadStudios_PickUpChests/`):
+In **Pickup types**, personal choices apply only to you and cannot override
+server restrictions. The single-player owner and players with the
+`pickupchests.settings.server` permission can also use the **Server** tab to
+change the rules for everyone. Server changes apply and save immediately.
+
+Server owners can also edit `PickUpSettings.json` in the mod's data folder
+(`mods/MugHeadStudios_PickUpChests/`) while the server is stopped:
 
 | Setting | What it covers | Default |
 | --- | --- | --- |
@@ -48,7 +54,7 @@ in the mod's data folder (`mods/MugHeadStudios_PickUpChests/`):
 | `ModStations` | Benches from other mods | On |
 | `BlockedIds` | Item or block ids that can never be picked up | Empty |
 
-Changes apply when the server restarts. Turning a type off only stops new
+File edits apply when the server restarts. Turning a type off only stops new
 pickups; anything already picked up can still be placed.
 
 ### Gameplay video
@@ -72,8 +78,8 @@ You can also watch it in this project's Gallery tab.
   block and after you place it again.
 - **Optional inventory mode:** Store picked-up blocks in free inventory slots.
   Filled containers get a contents badge and a tooltip preview.
-- **Personal settings:** Use `/pickupchests` to choose your carry mode and
-  either Crouch + Interact or Crouch + Secondary. No operator permission needed.
+- **Personal settings:** Use `/pickupchests` to choose your carry mode,
+  pickup action and enabled pickup types. No operator permission needed.
 - **Server toggles:** Switch chests, storage and stations on or off separately,
   for vanilla and modded blocks, and block specific ids.
 - **Native controls:** Follows your rebound Hytale actions. Default pickup is

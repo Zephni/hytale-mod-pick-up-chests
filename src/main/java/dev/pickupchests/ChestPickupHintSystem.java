@@ -45,7 +45,7 @@ final class ChestPickupHintSystem extends EntityTickingSystem<EntityStore> {
                 var section = chunks.getStore().getComponent(sectionRef, BlockSection.getComponentType());
                 targetBlock = section == null ? null
                         : BlockType.getAssetMap().getAsset(section.get(target.x, target.y, target.z));
-                visible = shouldShow(targetBlock)
+                visible = ChestPickupSystem.isPickupChest(targetBlock, settings)
                         && store.getExternalData().getWorld().getGameplayConfig()
                                 .getWorldConfig().isBlockBreakingAllowed(targetBlock);
             }

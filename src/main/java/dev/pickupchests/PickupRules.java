@@ -227,6 +227,11 @@ final class PickupRules {
         if (!isKnown(kind)) {
             return false;
         }
+        return configured(kind);
+    }
+
+    /** Returns the configured switch even when stations are delegated to another mod. */
+    boolean configured(PickupKind kind) {
         return switch (kind) {
             case VANILLA_CHEST -> vanillaChests;
             case VANILLA_STORAGE -> vanillaStorage;
@@ -234,6 +239,39 @@ final class PickupRules {
             case VANILLA_STATION -> vanillaStations;
             case MOD_STATION -> modStations;
         };
+    }
+
+    /** Returns a copy with one server-wide pickup type toggled. */
+    PickupRules toggle(PickupKind kind) {
+        var copy = copy();
+        switch (kind) {
+            case VANILLA_CHEST -> copy.vanillaChests = !vanillaChests;
+            case VANILLA_STORAGE -> copy.vanillaStorage = !vanillaStorage;
+            case MOD_STORAGE -> copy.modStorage = !modStorage;
+            case VANILLA_STATION -> copy.vanillaStations = !vanillaStations;
+            case MOD_STATION -> copy.modStations = !modStations;
+        }
+        return copy;
+    }
+
+    /** Copies the saved rules without sharing mutable blocked-id data. */
+    PickupRules copy() {
+        var copy = new PickupRules(vanillaChests, vanillaStorage, modStorage,
+                vanillaStations, modStations, blockedIds.clone());
+        copy.settingsVersion = settingsVersion;
+        return copy;
+    }
+
+    /** Updates the configuration object before saving a new rule snapshot. */
+    void copyFrom(PickupRules other) {
+        vanillaChests = other.vanillaChests;
+        vanillaStorage = other.vanillaStorage;
+        modStorage = other.modStorage;
+        vanillaStations = other.vanillaStations;
+        modStations = other.modStations;
+        blockedIds = other.blockedIds.clone();
+        settingsVersion = other.settingsVersion;
+        blocked = null;
     }
 
     /** Can a player pick this block up right now (toggles and deny list applied)? */
