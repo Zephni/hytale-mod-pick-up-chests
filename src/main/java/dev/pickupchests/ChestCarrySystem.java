@@ -176,8 +176,8 @@ final class ChestCarrySystem extends EntityTickingSystem<EntityStore> {
             if (!event.isCancelled() && isCarryingChest(carried)) {
                 event.setCancelled(true);
                 chunk.getComponent(index, PlayerRef.getComponentType())
-                        .sendMessage(Message.raw("Put down the " + ChestPickupSystem.noun(carried)
-                                + " before picking up other items."));
+                        .sendMessage(PickupNames.text("Put down the ", PickupNames.name(carried),
+                                " before picking up other items."));
             }
         }
 
@@ -200,8 +200,8 @@ final class ChestCarrySystem extends EntityTickingSystem<EntityStore> {
             if (!event.isCancelled() && isCarryingChest(carried)) {
                 event.setCancelled(true);
                 chunk.getComponent(index, PlayerRef.getComponentType())
-                        .sendMessage(Message.raw("Place the " + ChestPickupSystem.noun(carried)
-                                + " down before dropping items."));
+                        .sendMessage(PickupNames.text("Place the ", PickupNames.name(carried),
+                                " down before dropping items."));
             }
         }
     }

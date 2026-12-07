@@ -1,7 +1,7 @@
 {
   "Group": "MugHeadStudios",
   "Name": "PickUpChests",
-  "Version": "1.2.0",
+  "Version": "1.2.1",
   "Description": "Pick Up Chests & Stuff: crouch and interact to carry chests, barrels, other storage and workstations with their contents and upgrades. Server owners can switch each type on or off.",
   "Authors": [
     { "Name": "MugHeadStudios" }

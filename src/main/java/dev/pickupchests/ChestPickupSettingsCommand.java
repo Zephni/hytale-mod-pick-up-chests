@@ -98,8 +98,8 @@ final class ChestPickupSettingsCommand extends AbstractPlayerCommand {
             }
             var carried = store.getComponent(ref, CarriedBlock.getComponentType());
             if (ChestCarrySystem.isCarryingChest(carried)) {
-                playerRef.sendMessage(Message.raw("Put down the " + ChestPickupSystem.noun(carried)
-                        + " before changing pickup settings."));
+                playerRef.sendMessage(PickupNames.text("Put down the ", PickupNames.name(carried),
+                        " before changing pickup settings."));
                 sendUpdate();
                 return;
             }

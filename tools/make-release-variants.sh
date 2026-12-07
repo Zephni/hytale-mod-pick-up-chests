@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Makes the two CurseForge release JARs from one tested build:
-#   tools/make-release-variants.sh build/PickUpChestsAndStuff-1.2.0.jar OUTDIR
+#   tools/make-release-variants.sh build/PickUpChestsAndStuff-1.2.1.jar OUTDIR
 # CurseForge's Game version field is single-select and it rejects byte-identical files,
 # so the 0.7 and 0.8 uploads differ only in manifest.json's Description, which names
 # the target. Code, assets and the ServerVersion range are identical: both run on both.

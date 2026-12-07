@@ -179,7 +179,7 @@ do not need to install a separate client mod.
 ## Install in single-player (Windows)
 
 1. Close your world and back up the save before trying a new mod.
-2. Copy `build\PickUpChestsAndStuff-1.2.0.jar` into
+2. Copy `build\PickUpChestsAndStuff-1.2.1.jar` into
    `%APPDATA%\Hytale\UserData\Mods`.
    Replace the existing JAR when updating. Remove any older `PickUpChests-1.0.0.jar` or
    `PickUpChests-1.1.0.jar` so only one copy is installed. Remove Pick Up Stations too
@@ -199,7 +199,7 @@ From PowerShell in this project, after building:
 ```powershell
 $mods = Join-Path $env:APPDATA "Hytale\UserData\Mods"
 New-Item -ItemType Directory -Force -Path $mods | Out-Null
-Copy-Item ".\build\PickUpChestsAndStuff-1.2.0.jar" $mods -Force
+Copy-Item ".\build\PickUpChestsAndStuff-1.2.1.jar" $mods -Force
 ```
 
 Local builds automatically replace this JAR in your Hytale Mods directory;
@@ -244,18 +244,17 @@ By default, this uses the release installation under
 .\build.ps1 -ServerJar "D:\Hytale\Server\HytaleServer.jar"
 ```
 
-The current release is **1.2.0**. Builds overwrite `build\PickUpChestsAndStuff-1.2.0.jar`.
+The current release is **1.2.1**. Builds overwrite `build\PickUpChestsAndStuff-1.2.1.jar`.
 After a successful build (and successful tests when using `-Test`), the script
 also copies the production JAR to `%APPDATA%\Hytale\UserData\Mods`, creating
-the directory if needed and replacing the existing `PickUpChestsAndStuff-1.2.0.jar`.
+the directory if needed and replacing the existing `PickUpChestsAndStuff-1.2.1.jar`.
 Close your world before building and reopen it afterward to load the update.
 Copy failures fail the build rather than reporting a successful installation.
 The plugin manifest declares support for `>=0.7.0 <0.8.0 || >=0.8.0-pre.7 <0.9.0`,
 so one JAR runs on both the release (0.7.x) and pre-release (0.8) patchlines.
 Hytale's version check excludes pre-releases from a plain `<0.9.0` range, hence the
-second clause. 0.8 added a `ChunkGrid` first argument to the `UseBlockEvent.Pre` and
-`BreakBlockEvent` constructors; `BlockEventCompat` picks the right constructor at
-runtime. The build compiles against the release server and, when the pre-release
+second clause. 0.8 added a `ChunkGrid` first argument to the `BreakBlockEvent`
+constructor; `BlockEventCompat` picks the right constructor at runtime. The build compiles against the release server and, when the pre-release
 is installed, also compiles the sources against it (`-CheckServerJar`) so API
 differences fail the build. Building against one patch release does not
 independently verify every release in the declared range.
@@ -270,13 +269,21 @@ any other `PickUpChests*.jar` from both Mods folders after backing it up to
 
 - Inventory-mode pickup requires an empty hotbar/storage slot. It does not merge a filled
   chest into an existing stack. A full inventory leaves the chest untouched.
-  Chat displays **"Make room in your hotbar or inventory first."** The same
+  Chat displays **"Make room in your hotbar or inventory to pick up the (block name)."** The same
   click cannot fall through to block placement or tool use after rejection.
 - Close the chest first; pickup is refused while its inventory is open.
-- The plugin respects cancelled use events, world block-breaking restrictions,
-  and a cancellable `BreakBlockEvent` before removing anything. Protection mods
-  must actually implement these events; custom protection systems need their
-  own compatibility testing.
+- The plugin respects world block-breaking restrictions and a cancellable
+  `BreakBlockEvent` before removing anything, the same event Hytale's own carry
+  interaction and normal block breaking use. Protection mods must implement it;
+  custom protection systems need their own compatibility testing.
+- Since 1.2.1 it does **not** send a synthetic `UseBlockEvent.Pre`. Other carry mods
+  (for example ones that lift containers on crouch + use) react to that event by taking
+  the block themselves, which made 1.2.0 report "You cannot pick up that ... here" while
+  the block vanished. If a break listener cancels and the block is gone anyway, the
+  player is told another mod removed it, and nothing is picked up twice.
+- Refusal messages name the block (its in-game name, or a type word such as "barrel"
+  or "workbench") and give the reason: turned off in server or personal settings,
+  on the server's blocked list, protected, open, or not loaded.
 - Contents use Hytale's native `BlockHolder` item metadata, not a separate file
   or a server-memory lookup. Normal native block placement restores the data.
 - Contents are attached to the chest item. Destroying that item destroys its

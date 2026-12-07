@@ -1,10 +1,7 @@
 package dev.pickupchests;
 
-import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
-import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.event.events.ecs.BreakBlockEvent;
-import com.hypixel.hytale.server.core.event.events.ecs.UseBlockEvent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import java.lang.invoke.MethodHandle;
@@ -13,23 +10,16 @@ import java.lang.invoke.MethodType;
 import org.joml.Vector3i;
 
 /**
- * Builds block events on both Hytale 0.7.x and 0.8.x.
- * 0.8 added a leading ChunkGrid argument to the UseBlockEvent.Pre and BreakBlockEvent constructors;
+ * Builds the break event on both Hytale 0.7.x and 0.8.x.
+ * 0.8 added a leading ChunkGrid argument to the BreakBlockEvent constructor;
  * the world's ChunkStore is the main ChunkGrid there. The constructor is resolved once per class.
  */
 final class BlockEventCompat {
     private static final String CHUNK_GRID = "com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid";
-    private static final Constructor USE_PRE = resolve(UseBlockEvent.Pre.class,
-            InteractionType.class, InteractionContext.class, Vector3i.class, BlockType.class);
     private static final Constructor BREAK = resolve(BreakBlockEvent.class,
             ItemStack.class, Vector3i.class, BlockType.class);
 
     private BlockEventCompat() {
-    }
-
-    static UseBlockEvent.Pre usePre(ChunkStore chunks, InteractionType type, InteractionContext context,
-                                    Vector3i target, BlockType blockType) {
-        return (UseBlockEvent.Pre) USE_PRE.create(chunks, type, context, target, blockType);
     }
 
     static BreakBlockEvent breakBlock(ChunkStore chunks, ItemStack heldItem, Vector3i target, BlockType blockType) {
@@ -38,7 +28,7 @@ final class BlockEventCompat {
 
     /** True when the running server uses the 0.8+ constructors. */
     static boolean usesChunkGrid() {
-        return USE_PRE.withChunkGrid() && BREAK.withChunkGrid();
+        return BREAK.withChunkGrid();
     }
 
     private static Constructor resolve(Class<?> owner, Class<?>... legacyParameters) {

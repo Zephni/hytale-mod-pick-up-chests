@@ -67,7 +67,8 @@ final class StationRoundTripTest {
             var loadedCarry = EntityStore.REGISTRY.getEntityCodec().decode(savedCarry, new ExtraInfo())
                     .getComponent(CarriedBlock.getComponentType());
             assert ChestCarrySystem.isCarryingChest(loadedCarry) : block.getId();
-            assert ChestPickupSystem.noun(loadedCarry).equals("station") : block.getId();
+            assert ChestPickupSystem.noun(loadedCarry).equals(ChestPickupSystem.noun(block)) : block.getId();
+            assert !ChestPickupSystem.noun(loadedCarry).equals("station") : block.getId();
             assert loadedCarry.getBlockTypeKey().equals(block.getId());
             assert loadedCarry.getCarriedItemId().equals(item.getId()) : "Must display the original station";
             var carriedItem = Item.getAssetMap().getAsset(loadedCarry.getCarriedItemId());

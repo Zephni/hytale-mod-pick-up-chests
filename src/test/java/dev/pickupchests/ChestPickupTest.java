@@ -42,7 +42,9 @@ public final class ChestPickupTest extends JavaPlugin {
         getEntityStoreRegistry().registerSystem(new ChestCarrySystem());
         getEntityStoreRegistry().registerSystem(new ChestCarrySystem.InteractivePickupGuard());
         getEntityStoreRegistry().registerSystem(new ChestCarrySystem.DropGuard());
-        getCommandRegistry().registerCommand(new ChestPickupSettingsCommand());
+        getEntityStoreRegistry().registerSystem(new OtherModEventTest.CarryModOnUse());
+        getEntityStoreRegistry().registerSystem(new OtherModEventTest.ProtectionOnBreak());
+        getCommandRegistry().registerCommand(new ChestPickupSettingsCommand(null)); // server toggles need the real plugin; not exercised here
     }
 
     @Override
@@ -124,7 +126,8 @@ public final class ChestPickupTest extends JavaPlugin {
         assert ChestPickupHintSystem.hintText(false, true, true, "container")
                 .equals("Release crouch; use Secondary to place container");
         assert ChestPickupSystem.noun("Furniture_Crude_Chest_Small").equals("chest");
-        assert ChestPickupSystem.noun("Furniture_Crude_Barrel").equals("container");
+        assert ChestPickupSystem.noun("Furniture_Crude_Barrel").equals("barrel");
+        testNames();
         assert ChestPickupSystem.titled("container").equals("Container");
         for (String path : new String[]{ChestPickupHintSystem.UI_PATH, ChestPickupSettingsCommand.UI_PATH}) {
             var asset = CommonAssetRegistry.getByName("UI/Custom/" + path);
@@ -247,8 +250,10 @@ public final class ChestPickupTest extends JavaPlugin {
         int stationTrips = StationRoundTripTest.run();
         int stationPlaces = StationPlaceTest.run();
         ChestBreakTest.run();
+        OtherModEventTest.run();
         assert roundTrips >= 20 : "Expected at least 20 chest block variants, got " + roundTrips;
-        String result = "PASS: native small/large chest break drops, hotbar/storage pickup change notifications, "
+        String result = "PASS: no synthetic use event and protected/taken detection with other mods' listeners, "
+                + "named refusal messages, native small/large chest break drops, hotbar/storage pickup change notifications, "
                 + "carry-by-default settings, native carry placement controls, always-visible chest previews, "
                 + "quiet pickup flags, "
                 + "crouched repeat-pickup and wrong-action guards, configurable crouch + Interact/Secondary, "
@@ -316,7 +321,10 @@ public final class ChestPickupTest extends JavaPlugin {
                         : "Missing filled variant for " + item.getId();
             }
             assert ChestPickupHintSystem.shouldShow(block) : block.getId();
-            assert ChestPickupSystem.noun(block).equals(kind.noun()) : block.getId();
+            var word = ChestPickupSystem.noun(block);
+            assert !word.isBlank() && !word.contains("/") && !word.equals("station") : block.getId() + " -> " + word;
+            assert !PickupNames.plain(PickupNames.name(block)).isBlank() : block.getId();
+            assert !PickupNames.plain(PickupNames.name(block)).startsWith("server.") : "Untranslated name: " + block.getId();
             // Each toggle switches its own kind off and leaves the others alone.
             for (var off : PickupKind.values()) {
                 var toggles = new boolean[PickupKind.values().length];
@@ -339,7 +347,7 @@ public final class ChestPickupTest extends JavaPlugin {
         var workbench = BlockType.getAssetMap().getAsset("Bench_WorkBench");
         assert PickupRules.classify(workbench) == PickupKind.VANILLA_STATION : "Workbench must be a vanilla station";
         assert ChestPickupSystem.isPickupChest(workbench);
-        assert ChestPickupSystem.noun(workbench).equals("station");
+        assert ChestPickupSystem.noun(workbench).equals("workbench");
         assert !ChestPickupSystem.isContainerItemId("Armor_Iron_Chest");
         assert !ChestPickupSystem.isContainerItemId(FilledChestItems.PREFIX + "Furniture_Crude_Chest_Small");
         var barrel = BlockType.getAssetMap().getAsset("Furniture_Crude_Barrel");
@@ -347,9 +355,9 @@ public final class ChestPickupTest extends JavaPlugin {
                 barrel, ItemContainerBlock.getComponentType())) {
             assert PickupRules.classify(barrel) == PickupKind.VANILLA_STORAGE : "Crude barrel is vanilla storage";
             assert ChestPickupSystem.isPickupChest(barrel) : "Crude barrel should be supported";
-            assert ChestPickupSystem.noun(barrel).equals("container");
+            assert ChestPickupSystem.noun(barrel).equals("barrel");
             assert ChestPickupHintSystem.hintText(false, true, false, ChestPickupSystem.noun(barrel))
-                    .equals("Crouch + Interact to carry container");
+                    .equals("Crouch + Interact to carry barrel");
         }
         var coffer = BlockType.getAssetMap().getAsset("Furniture_Goblin_Coffer");
         if (coffer != null) {
@@ -677,6 +685,64 @@ public final class ChestPickupTest extends JavaPlugin {
         var refreshed = inventory.getItemStack((short) 0);
         FilledChestItems.refreshInventory(inventory);
         assert inventory.getItemStack((short) 0).equals(refreshed);
+    }
+
+    /** Messages name the block and give the reason; never "station/chest". */
+    private static void testNames() {
+        assert PickupNames.typeWord("Furniture_Crude_Chest_Small").equals("chest");
+        assert PickupNames.typeWord("Furniture_Goblin_ChestStolen_Small").equals("chest");
+        assert PickupNames.typeWord(FilledChestItems.PREFIX + "Furniture_Crude_Chest_Large").equals("chest");
+        assert PickupNames.typeWord("Furniture_Crude_Barrel").equals("barrel");
+        assert PickupNames.typeWord("Furniture_Village_Crate").equals("crate");
+        assert PickupNames.typeWord("Bench_WorkBench").equals("workbench");
+        assert PickupNames.typeWord("Bench_Furnace").equals("furnace");
+        assert PickupNames.typeWord("Bench_Campfire").equals("campfire");
+        assert PickupNames.typeWord("Bench_Alchemy").equals("alchemy bench");
+        assert PickupNames.typeWord("Bench_Builders").equals("builder's bench");
+        assert PickupNames.typeWord("Bench_Weapon").equals("weapon bench");
+        var chest = BlockType.getAssetMap().getAsset("Furniture_Crude_Chest_Small");
+        var workbench = BlockType.getAssetMap().getAsset("Bench_WorkBench");
+        String chestName = PickupNames.plain(PickupNames.name(chest));
+        String benchName = PickupNames.plain(PickupNames.name(workbench));
+        assert !chestName.isBlank() && !chestName.startsWith("server.") : chestName;
+        assert !benchName.isBlank() && !benchName.startsWith("server.") : benchName;
+        var previous = PickupRules.current();
+        var everything = new ChestPickupSettings();
+        try {
+            PickupRules.use(new PickupRules(true, true, true, true, true));
+            assert ChestPickupSystem.refusal(chest, everything) == null;
+            assert ChestPickupSystem.refusal(workbench, everything) == null;
+            assert ChestPickupSystem.refusal(null, everything) == null;
+
+            PickupRules.use(new PickupRules(true, true, true, false, true));
+            String off = PickupNames.plain(ChestPickupSystem.refusal(workbench, everything));
+            assert off.equals("You can't pick up that " + benchName
+                    + ": vanilla stations are turned off in this server's pickup settings.") : off;
+            assert ChestPickupSystem.refusal(chest, everything) == null : "Only stations are off";
+
+            PickupRules.use(new PickupRules(true, true, true, true, true, chest.getItem().getId()));
+            String blocked = PickupNames.plain(ChestPickupSystem.refusal(chest, everything));
+            assert blocked.equals("You can't pick up that " + chestName + ": it is on this server's blocked list.")
+                    : blocked;
+
+            PickupRules.use(new PickupRules(true, true, true, true, true));
+            var personal = everything.toggle(PickupKind.VANILLA_CHEST);
+            String mine = PickupNames.plain(ChestPickupSystem.refusal(chest, personal));
+            assert mine.equals("You can't pick up that " + chestName + ": you turned off vanilla chests in /pickupchests.")
+                    : mine;
+
+            PickupRules.setStationsDelegated(true);
+            assert ChestPickupSystem.refusal(workbench, everything) == null
+                    : "Stations left to Pick Up Stations get no message from this mod";
+            for (var message : new String[]{off, blocked, mine}) {
+                assert !message.contains("station/chest") && !message.contains("cannot pick") : message;
+            }
+        } finally {
+            PickupRules.setStationsDelegated(false);
+            PickupRules.use(previous);
+        }
+        assert java.util.Arrays.stream(BlockEventCompat.class.getDeclaredMethods())
+                .noneMatch(method -> method.getName().equals("usePre")) : "Pickup must not build use events";
     }
 
     private static String messageText(com.hypixel.hytale.server.core.Message message) {
