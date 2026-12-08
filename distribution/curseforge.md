@@ -139,7 +139,7 @@ are supplied by the server.
 - While carrying in your hands, collecting items and using tools are blocked
   until you place it.
 - **Place everything you picked up before uninstalling this mod.**
-- Protection systems must implement Hytale's relevant use/break events;
+- Protection systems must implement Hytale's block break event;
   compatibility with custom protection mods needs testing.
 
 By **MugHeadStudios**. Not affiliated with or endorsed by Hytale.
@@ -147,17 +147,17 @@ By **MugHeadStudios**. Not affiliated with or endorsed by Hytale.
 ## Release files
 
 CurseForge's Game version field is single-select and it rejects byte-identical
-files, so 1.2.0 ships as two JARs built from the same code. They differ only in
+files, so each release (currently 1.2.1) ships as two JARs built from the same code. They differ only in
 the manifest `Description`, which names the target (`Build for Hytale 0.7.` or
 `Build for Hytale 0.8.`). Both declare the same `ServerVersion` range and run on
 Hytale 0.7.x and 0.8.0-pre.7 or later; pick whichever matches your game.
 
 | File | Game version tag | Display name |
 | --- | --- | --- |
-| `PickUpChestsAndStuff-1.2.0-hytale0.7.jar` | `0.7` | Pick Up Chests & Stuff 1.2.0 (Hytale 0.7) |
-| `PickUpChestsAndStuff-1.2.0-hytale0.8.jar` | `0.8` (or the latest 0.8 pre-release tag) | Pick Up Chests & Stuff 1.2.0 (Hytale 0.8) |
+| `PickUpChestsAndStuff-1.2.1-hytale0.7.jar` | `0.7` | Pick Up Chests & Stuff 1.2.1 (Hytale 0.7) |
+| `PickUpChestsAndStuff-1.2.1-hytale0.8.jar` | `0.8` (or the latest 0.8 pre-release tag) | Pick Up Chests & Stuff 1.2.1 (Hytale 0.8) |
 
-Make them with `tools/make-release-variants.sh build/PickUpChestsAndStuff-1.2.0.jar OUTDIR`
+Make them with `tools/make-release-variants.sh build/PickUpChestsAndStuff-1.2.1.jar OUTDIR`
 after a tested build. Never upload the test JAR.
 
 - **Release type:** Release
@@ -165,6 +165,17 @@ after a tested build. Never upload the test JAR.
   it is detected and keeps handling workstations.
 
 ### Changelog
+
+**1.2.1**
+
+- Fixed: with another carry or pickup mod installed, Crouch + Interact could show
+  "You cannot pick up that ... here" while the other mod took the block. Pick Up Chests &
+  Stuff no longer sends a fake "use block" event when lifting, so other mods are not
+  triggered by it. Claims and protected areas are still respected.
+- Messages now name the actual block (for example "Crude Chest" or "Workbench") and
+  say why a pickup was refused: turned off in server or personal settings, on the
+  server's blocked list, protected, or taken by another mod.
+- Personal pickup toggles in `/pickupchests` (Personal / Server pages).
 
 **1.2.0**
 
@@ -260,3 +271,7 @@ and other standard-component storage, plus 0.7 and 0.8 support. Upload
 stations and server toggles. Upload the two variant JARs as new files (0.7 and 0.8 tags),
 update the project name, summary and description, and keep the `pick-up-chests` slug.
 Needs explicit user approval before anything is uploaded or changed on CurseForge.
+
+**1.2.1 (prepared 7 Dec 2026, not uploaded):** Fixes the "You cannot pick up that ... here"
+report (LoneStar_144, 6 Dec). Upload the two 1.2.1 variant JARs as new files with the 0.7 and
+0.8 tags. Needs explicit user approval before anything is uploaded or changed on CurseForge.
